@@ -3,10 +3,13 @@ import socket
 import json
 from threading import Thread
 
+from menu import start_menu
+
 # ---ПУГАМЕ НАЛАШТУВАННЯ ---
 WIDTH, HEIGHT = 800, 600
 init()
 screen = display.set_mode((WIDTH, HEIGHT))
+settings = start_menu(WIDTH, HEIGHT, screen)
 clock = time.Clock()
 display.set_caption("Пінг-Понг")
 # ---СЕРВЕР ---
@@ -20,7 +23,8 @@ def connect_to_server():
             my_id = int(client.recv(24).decode())
             return my_id, game_state, buffer, client
         except:
-            pass
+            settings = start_menu(WIDTH, HEIGHT, screen)
+
 
 
 def receive():
@@ -41,9 +45,25 @@ def receive():
 font_win = font.Font(None, 72)
 font_main = font.Font(None, 36)
 # --- ЗОБРАЖЕННЯ ----
-
+BG_IMG = transform.scale(image.load('images/Board.png'), (WIDTH, HEIGHT))
+PLAYER1_IMG = transform.scale(image.load('images/Player1.png'), (20, 100))
+PLAYER2_IMG = transform.scale(image.load('images/Player2.png'), (20, 100))
+BALL_IMG = transform.scale(image.load('images/Ball.png'), (20, 20))
+SCORE_BAR_LEFT = transform.scale(image.load('images/ScoreBar.png'), (350, 60))
+SCORE_BAR_RIGHT = transform.flip(transform.scale(image.load('images/ScoreBar.png'), (350, 60)), True, False)
+ball_motion_img = transform.scale(image.load('images/BallMotion.png'), (50, 35))
 # --- ЗВУКИ ---
-
+is_start_play_music = False
+lose_sound_played = False
+win_sound_played = False
+mixer.init()
+mixer.music.load('sounds/music.mp3')
+WALL_HIT_SOUND = mixer.Sound('sounds/Fire 2.mp3')
+PLATFORM_HIT_SOUND = mixer.Sound('sounds/Fire 4.mp3')
+LOSE_SOUND = mixer.Sound('sounds/Game Over.mp3')
+WALL_HIT_SOUND.set_volume(settings.volume)
+PLATFORM_HIT_SOUND.set_volume(settings.volume)
+LOSE_SOUND.set_volume(settings.volume)
 # --- ГРА ---
 game_over = False
 winner = None
@@ -97,12 +117,9 @@ while True:
 
         if game_state['sound_event']:
             if game_state['sound_event'] == 'wall_hit':
-                # звук відбиття м'ячика від стін
-                pass
+                WALL_HIT_SOUND.play()
             if game_state['sound_event'] == 'platform_hit':
-                # звук відбиття м'ячика від платформи
-                pass
-
+                PLATFORM_HIT_SOUND.play()
     else:
         wating_text = font_main.render(f"Очікування гравців...", True, (255, 255, 255))
         screen.blit(wating_text, (WIDTH // 2 - 25, 20))
@@ -110,8 +127,22 @@ while True:
     display.update()
     clock.tick(60)
 
-    keys = key.get_pressed()
-    if keys[K_w]:
-        client.send(b"UP")
-    elif keys[K_s]:
-        client.send(b"DOWN")
+    keys = key.get_pressed()  # (или pygame.key.get_pressed(), если ты исправил импорт)
+
+    # Управление для левого игрока (ID = 0)
+    if my_id == 0:
+        if keys[K_w]:
+            client.send(b"UP")
+        elif keys[K_s]:
+            client.send(b"DOWN")
+
+    # Управление для правого игрока (ID = 1)
+    elif my_id == 1:
+        if keys[K_UP]:  # Стрелочка вверх
+            client.send(b"UP")
+        elif keys[K_DOWN]:  # Стрелочка вниз
+            client.send(b"DOWN")
+
+    if is_start_play_music and settings.music_enabled:
+        mixer.music.play(-1)
+        is_start_play_music = False
