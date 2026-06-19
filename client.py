@@ -57,7 +57,7 @@ is_start_play_music = False
 lose_sound_played = False
 win_sound_played = False
 mixer.init()
-mixer.music.load('sounds/music.mp3')
+mixer.music.load('sounds/menu.mp3')
 WALL_HIT_SOUND = mixer.Sound('sounds/Fire 2.mp3')
 PLATFORM_HIT_SOUND = mixer.Sound('sounds/Fire 4.mp3')
 LOSE_SOUND = mixer.Sound('sounds/Game Over.mp3')
@@ -105,8 +105,15 @@ while True:
         screen.blit(text, text_rect)
 
         display.update()
-        continue  # Блокує гру після перемоги
+        for e in event.get():
+            if e.type == QUIT:
+                exit()
+            if e.type == KEYDOWN:
+                if e.key == K_r:  # K_r відповідає за англійську R (кириличну К)
+                    client.send(b"RESTART")  # Відправляємо серверу сигнал на перезапуск
+                    you_winner = None  # Скидаємо локальний статус
 
+        continue
     if game_state:
         screen.fill((30, 30, 30))
         draw.rect(screen, (0, 255, 0), (20, game_state['paddles']['0'], 20, 100))
